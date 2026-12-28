@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz: Ułamki zwykłe</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #f1f5f9 100%);
+      min-height: 100vh;
+    }
+
+    /* Piętrowy zapis ułamków w CSS */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.22em;
+      font-weight: 700;
+      line-height: 1.08;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .frac .num {
+      border-bottom: 2px solid currentColor;
+      padding: 0 0.26em 0.1em;
+      min-width: 1.25em;
+      text-align: center;
+    }
+
+    .frac .den {
+      padding: 0.1em 0.26em 0;
+      min-width: 1.25em;
+      text-align: center;
+    }
+
+    .frac-lg {
+      font-size: 1.15em;
+    }
+
+    .mixed-num {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+      gap: 0.08em;
+    }
+
+    .mixed-whole {
+      font-weight: 800;
+      font-size: 1.12em;
+      line-height: 1;
+    }
+
+    /* Delikatne animacje */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-in {
+      animation: fadeSlideUp 0.28s ease-out forwards;
+    }
+
+    /* Wyraźne style dla przycisków odpowiedzi */
+    .option-btn {
+      transition: transform 0.12s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .option-btn:not(:disabled):hover {
+      border-color: #6366f1;
+      background-color: #eef2ff;
+      transform: translateY(-1px);
+    }
+    .option-btn:not(:disabled):active {
+      transform: scale(0.99);
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-indigo-600 selection:text-white flex flex-col">
+
+  <!-- Główny kontener -->
+  <div class="w-full max-w-2xl mx-auto px-4 py-6 sm:py-10 flex-1 flex flex-col">
+
+    <!-- Nagłówek -->
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold uppercase tracking-wide mb-2">
+          <span>Matematyka</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+          <span>Quiz ABCD</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+          Ułamki zwykłe
+        </h1>
+      </div>
+
+      <!-- Przyciski akcji -->
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <button
+          id="shuffleBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-slate-700 text-sm font-semibold shadow-sm transition active:scale-95"
+          title="Pomieszaj kolejność pytań i zacznij od nowa"
+        >
+          <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+          </svg>
+          <span>Tasuj</span>
+        </button>
+
+        <button
+          id="restartTopBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 text-sm font-semibold shadow-sm transition active:scale-95"
+          title="Rozpocznij quiz od początku"
+        >
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Od nowa</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Pasek postępu i licznik punktów -->
+    <section id="progressSection" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 mb-6">
+      <div class="flex items-center justify-between text-xs sm:text-sm font-semibold mb-2.5">
+        <span class="text-slate-600">
+          Pytanie: <strong id="questionCounter" class="text-slate-900">1 / 10</strong>
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          Punkty: <span id="scoreCounter">0</span>
+        </span>
+      </div>
+      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+        <div
+          id="progressBar"
+          class="h-full bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full transition-all duration-300"
+          style="width: 10%;"
+        ></div>
+      </div>
+    </section>
+
+    <!-- Ekran pytania (Quiz) -->
+    <main id="quizScreen" class="flex-1 flex flex-col">
+      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-lg shadow-slate-200/50 p-5 sm:p-8 animate-in">
+        <!-- Kategoria pytania -->
+        <div class="flex items-center justify-between mb-4">
+          <span
+            id="questionCategory"
+            class="inline-flex items-center px-3 py-1 rounded-lg bg-violet-50 text-violet-700 text-xs font-bold uppercase tracking-wider border border-violet-100"
+          >
+            Skracanie
+          </span>
+          <span id="questionNumberBadge" class="text-xs font-semibold text-slate-400">
+            #1
+          </span>
+        </div>
+
+        <!-- Treść pytania -->
+        <h2
+          id="questionText"
+          class="text-lg sm:text-2xl font-bold text-slate-900 leading-relaxed mb-6 flex flex-wrap items-center gap-y-2"
+        ></h2>
+
+        <!-- Opcje ABCD -->
+        <div id="optionsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5"></div>
+
+        <!-- Wyjaśnienie krok po kroku (ukryte przed wyborem) -->
+        <div
+          id="explanationBox"
+          class="hidden rounded-2xl p-4 sm:p-5 border text-sm sm:text-base leading-relaxed mb-5 animate-in"
+        >
+          <div id="explanationHeader" class="font-bold mb-1.5 flex items-center gap-2"></div>
+          <div id="explanationText" class="text-slate-700 flex flex-wrap items-center gap-y-1"></div>
+        </div>
+
+        <!-- Przycisk Następne pytanie -->
+        <div class="flex justify-end">
+          <button
+            id="nextBtn"
+            type="button"
+            class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-sm sm:text-base shadow-md shadow-indigo-200 transition"
+          >
+            <span id="nextBtnText">Następne pytanie</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Ekran podsumowania (ukryty do końca quizu) -->
+    <section
+      id="summaryScreen"
+      class="hidden bg-white rounded-3xl border border-slate-200/80 shadow-xl shadow-slate-200/50 p-6 sm:p-10 text-center animate-in"
+    >
+      <div id="summaryEmoji" class="text-5xl mb-3">🎉</div>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">
+        Quiz zakończony!
+      </h2>
+      <p id="summaryComment" class="text-slate-600 text-sm sm:text-base mb-6 max-w-md mx-auto"></p>
+
+      <!-- Karta wyniku -->
+      <div class="inline-flex flex-col sm:flex-row items-center gap-4 sm:gap-8 bg-indigo-50/80 border border-indigo-100 rounded-2xl px-6 py-5 mb-7">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-indigo-500 mb-1">Twój wynik</div>
+          <div id="finalScore" class="text-3xl sm:text-4xl font-extrabold text-indigo-700">0 / 10</div>
+        </div>
+        <div class="hidden sm:block w-px h-12 bg-indigo-200"></div>
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-indigo-500 mb-1">Procent</div>
+          <div id="finalPercent" class="text-3xl sm:text-4xl font-extrabold text-slate-900">0%</div>
+        </div>
+        <div class="hidden sm:block w-px h-12 bg-indigo-200"></div>
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-indigo-500 mb-1">Ocena</div>
+          <div id="finalGrade" class="text-2xl sm:text-3xl font-extrabold text-emerald-600">5</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button
+          id="retryBtn"
+          type="button"
+          class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-sm sm:text-base shadow-md shadow-indigo-200 transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Rozwiąż jeszcze raz</span>
+        </button>
+
+        <button
+          id="retryShuffleBtn"
+          type="button"
+          class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-slate-700 font-bold text-sm sm:text-base transition"
+        >
+          <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+          </svg>
+          <span>Potasuj i spróbuj</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Stopka -->
+    <footer class="mt-8 text-center text-xs text-slate-400">
+      Powodzenia! Możesz używać klawiszy <span class="font-semibold text-slate-500">Enter</span> aby przejść dalej.
+    </footer>
+  </div>
+
+  <script>
+    // Funkcje pomocnicze do pięknego zapisu ułamków zwykłych i liczb mieszanych w CSS
+    const f = (num, den, extraClass = '') =>
+      `<span class="frac ${extraClass}"><span class="num">${num}</span><span class="den">${den}</span></span>`;
+
+    const mixed = (whole, num, den) =>
+      `<span class="mixed-num"><span class="mixed-whole">${whole}</span>${f(num, den)}</span>`;
+
+    // Zestaw 10 różnorodnych pytań z ułamków zwykłych
+    const baseQuestions = [
+      {
+        id: 1,
+        category: 'Skracanie ułamków',
+        question: `Skróć ułamek ${f('18', '24', 'frac-lg')} do postaci nieskracalnej:`,
+        options: [
+          `${f('3', '4')}`,
+          `${f('6', '8')}`,
+          `${f('2', '3')}`,
+          `${f('9', '12')}`
+        ],
+        correct: 0,
+        explanation: `Dzielimy licznik i mianownik przez ich największy wspólny dzielnik, czyli 6: ${f('18 : 6', '24 : 6')} = ${f('3', '4')}. Tego ułamka nie da się już bardziej skrócić.`
+      },
+      {
+        id: 2,
+        category: 'Rozszerzanie ułamków',
+        question: `Jaka liczba powinna znaleźć się w miejscu znaku zapytania: ${f('3', '5', 'frac-lg')} = ${f('?', '20', 'frac-lg')} ?`,
+        options: ['9', '12', '15', '18'],
+        correct: 1,
+        explanation: `Mianownik 5 pomnożyliśmy przez 4, żeby otrzymać 20. Tak samo mnożymy licznik: 3 · 4 = 12. Zatem ${f('3', '5')} = ${f('12', '20')}.`
+      },
+      {
+        id: 3,
+        category: 'Dodawanie (ten sam mianownik)',
+        question: `Oblicz sumę: ${f('2', '7', 'frac-lg')} + ${f('3', '7', 'frac-lg')} =`,
+        options: [
+          `${f('5', '14')}`,
+          `${f('6', '7')}`,
+          `${f('5', '7')}`,
+          `${f('1', '7')}`
+        ],
+        correct: 2,
+        explanation: `Gdy mianowniki są takie same, dodajemy tylko liczniki, a mianownik przepisujemy bez zmian: ${f('2 + 3', '7')} = ${f('5', '7')}.`
+      },
+      {
+        id: 4,
+        category: 'Dodawanie (różne mianowniki)',
+        question: `Oblicz: ${f('1', '3', 'frac-lg')} + ${f('1', '6', 'frac-lg')} =`,
+        options: [
+          `${f('2', '9')}`,
+          `${f('1', '2')}`,
+          `${f('1', '3')}`,
+          `${f('5', '6')}`
+        ],
+        correct: 1,
+        explanation: `Sprowadzamy do wspólnego mianownika 6: ${f('1', '3')} = ${f('2', '6')}. Teraz dodajemy: ${f('2', '6')} + ${f('1', '6')} = ${f('3', '6')}, co po skróceniu przez 3 daje ${f('1', '2')}.`
+      },
+      {
+        id: 5,
+        category: 'Odejmowanie ułamków',
+        question: `Oblicz różnicę: ${f('5', '6', 'frac-lg')} − ${f('1', '4', 'frac-lg')} =`,
+        options: [
+          `${f('4', '2')}`,
+          `${f('1', '2')}`,
+          `${f('7', '12')}`,
+          `${f('5', '12')}`
+        ],
+        correct: 2,
+        explanation: `Wspólnym mianownikiem dla 6 i 4 jest 12. Rozszerzamy oba ułamki: ${f('5', '6')} = ${f('10', '12')} oraz ${f('1', '4')} = ${f('3', '12')}. Odejmujemy: ${f('10', '12')} − ${f('3', '12')} = ${f('7', '12')}.`
+      },
+      {
+        id: 6,
+        category: 'Mnożenie ułamków',
+        question: `Oblicz iloczyn: ${f('2', '5', 'frac-lg')} · ${f('10', '3', 'frac-lg')} =`,
+        options: [
+          `${f('4', '3')}`,
+          `${f('6', '50')}`,
+          `${f('12', '8')}`,
+          `${f('2', '3')}`
+        ],
+        correct: 0,
+        explanation: `Skracamy na krzyż 5 i 10 przez 5: zostaje ${f('2', '1')} · ${f('2', '3')} = ${f('2 · 2', '1 · 3')} = ${f('4', '3')} (czyli ${mixed(1, 1, 3)}).`
+      },
+      {
+        id: 7,
+        category: 'Dzielenie ułamków',
+        question: `Oblicz iloraz: ${f('3', '4', 'frac-lg')} : ${f('9', '8', 'frac-lg')} =`,
+        options: [
+          `${f('27', '32')}`,
+          `${f('3', '2')}`,
+          `${f('2', '3')}`,
+          `${f('1', '2')}`
+        ],
+        correct: 2,
+        explanation: `Dzielenie przez ułamek to mnożenie przez odwrotność drugiego ułamka: ${f('3', '4')} · ${f('8', '9')}. Skracamy 3 z 9 oraz 8 z 4 i otrzymujemy ${f('1 · 2', '1 · 3')} = ${f('2', '3')}.`
+      },
+      {
+        id: 8,
+        category: 'Porównywanie ułamków',
+        question: `Który z poniższych ułamków jest <strong>największy</strong>?`,
+        options: [
+          `${f('3', '7')}`,
+          `${f('3', '5')}`,
+          `${f('3', '10')}`,
+          `${f('3', '8')}`
+        ],
+        correct: 1,
+        explanation: `Wszystkie ułamki mają taki sam licznik (3). W takiej sytuacji większy jest ten ułamek, który ma <strong>mniejszy mianownik</strong> (dzielimy całość na mniej części, więc każda część jest większa). Najmniejszy mianownik to 5 → ${f('3', '5')}.`
+      },
+      {
+        id: 9,
+        category: 'Liczba mieszana',
+        question: `Zamień liczbę mieszaną ${mixed(2, 3, 5)} na ułamek niewłaściwy:`,
+        options: [
+          `${f('10', '5')}`,
+          `${f('11', '5')}`,
+          `${f('13', '5')}`,
+          `${f('7', '5')}`
+        ],
+        correct: 2,
+        explanation: `Mnożymy całości przez mianownik i dodajemy licznik, a mianownik zostaje bez zmian: ${f('2 · 5 + 3', '5')} = ${f('13', '5')}.`
+      },
+      {
+        id: 10,
+        category: 'Ułamek dziesiętny',
+        question: `Jaki ułamek dziesiętny jest równy ułamkowi ${f('3', '4', 'frac-lg')} ?`,
+        options: ['0,34', '0,75', '0,25', '0,8'],
+        correct: 1,
+        explanation: `Rozszerzamy mianownik do 100 (mnożąc górę i dół przez 25): ${f('3 · 25', '4 · 25')} = ${f('75', '100')} = 0,75.`
+      }
+    ];
+
+    // Stan quizu
+    let questions = [...baseQuestions];
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const optionLabels = ['A', 'B', 'C', 'D'];
+
+    // Elementy DOM
+    const progressSection = document.getElementById('progressSection');
+    const questionCounter = document.getElementById('questionCounter');
+    const scoreCounter = document.getElementById('scoreCounter');
+    const progressBar = document.getElementById('progressBar');
+
+    const quizScreen = document.getElementById('quizScreen');
+    const questionCategory = document.getElementById('questionCategory');
+    const questionNumberBadge = document.getElementById('questionNumberBadge');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+
+    const explanationBox = document.getElementById('explanationBox');
+    const explanationHeader = document.getElementById('explanationHeader');
+    const explanationText = document.getElementById('explanationText');
+    const nextBtn = document.getElementById('nextBtn');
+    const nextBtnText = document.getElementById('nextBtnText');
+
+    const summaryScreen = document.getElementById('summaryScreen');
+    const summaryEmoji = document.getElementById('summaryEmoji');
+    const summaryComment = document.getElementById('summaryComment');
+    const finalScore = document.getElementById('finalScore');
+    const finalPercent = document.getElementById('finalPercent');
+    const finalGrade = document.getElementById('finalGrade');
+
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const restartTopBtn = document.getElementById('restartTopBtn');
+    const retryBtn = document.getElementById('retryBtn');
+    const retryShuffleBtn = document.getElementById('retryShuffleBtn');
+
+    // Pomocnicze tasowanie tablicy (Fisher-Yates)
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Wyświetlenie bieżącego pytania
+    function renderQuestion() {
+      answered = false;
+      const q = questions[currentIndex];
+      const total = questions.length;
+
+      questionCounter.textContent = `${currentIndex + 1} / ${total}`;
+      scoreCounter.textContent = score;
+      progressBar.style.width = `${((currentIndex + 1) / total) * 100}%`;
+
+      questionCategory.textContent = q.category;
+      questionNumberBadge.textContent = `#${currentIndex + 1}`;
+      questionText.innerHTML = q.question;
+
+      // Ukryj wyjaśnienie i przycisk dalej
+      explanationBox.classList.add('hidden');
+      nextBtn.classList.add('hidden');
+
+      // Wyrenderuj opcje ABCD
+      optionsContainer.innerHTML = '';
+      q.options.forEach((optHtml, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className =
+          'option-btn w-full flex items-center gap-3.5 p-4 rounded-2xl bg-slate-50/80 border-2 border-slate-200 text-left font-semibold text-slate-800 text-base sm:text-lg min-h-[68px]';
+        btn.dataset.index = idx;
+
+        btn.innerHTML = `
+          <span class="badge-letter w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-sm font-extrabold text-indigo-600 shrink-0 shadow-sm">
+            ${optionLabels[idx]}
+          </span>
+          <span class="flex items-center flex-wrap">${optHtml}</span>
+        `;
+
+        btn.addEventListener('click', () => handleAnswer(idx));
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    // Obsługa wyboru odpowiedzi
+    function handleAnswer(selectedIdx) {
+      if (answered) return;
+      answered = true;
+
+      const q = questions[currentIndex];
+      const isCorrect = selectedIdx === q.correct;
+
+      if (isCorrect) {
+        score++;
+        scoreCounter.textContent = score;
+      }
+
+      // Podświetl wszystkie przyciski odpowiednio
+      const buttons = optionsContainer.querySelectorAll('button');
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        const badge = btn.querySelector('.badge-letter');
+
+        if (idx === q.correct) {
+          btn.classList.remove('bg-slate-50/80', 'border-slate-200', 'text-slate-800');
+          btn.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-900', 'shadow-sm');
+          badge.classList.remove('bg-white', 'border-slate-200', 'text-indigo-600');
+          badge.classList.add('bg-emerald-500', 'border-emerald-500', 'text-white');
+        } else if (idx === selectedIdx && !isCorrect) {
+          btn.classList.remove('bg-slate-50/80', 'border-slate-200', 'text-slate-800');
+          btn.classList.add('bg-rose-50', 'border-rose-500', 'text-rose-900', 'shadow-sm');
+          badge.classList.remove('bg-white', 'border-slate-200', 'text-indigo-600');
+          badge.classList.add('bg-rose-500', 'border-rose-500', 'text-white');
+        } else {
+          btn.classList.add('opacity-55');
+        }
+      });
+
+      // Pokaż wyjaśnienie krok po kroku
+      explanationBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'bg-rose-50', 'border-rose-200');
+      if (isCorrect) {
+        explanationBox.classList.add('bg-emerald-50', 'border-emerald-200');
+        explanationHeader.className = 'font-bold mb-1.5 flex items-center gap-2 text-emerald-700';
+        explanationHeader.innerHTML = `
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Świetnie! Poprawna odpowiedź.
+        `;
+      } else {
+        explanationBox.classList.add('bg-rose-50', 'border-rose-200');
+        explanationHeader.className = 'font-bold mb-1.5 flex items-center gap-2 text-rose-700';
+        explanationHeader.innerHTML = `
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Prawie! Poprawna odpowiedź to ${optionLabels[q.correct]}.
+        `;
+      }
+
+      explanationText.innerHTML = q.explanation;
+
+      // Przycisk Następne pytanie / Zobacz wynik
+      nextBtnText.textContent =
+        currentIndex === questions.length - 1 ? 'Zobacz podsumowanie' : 'Następne pytanie';
+      nextBtn.classList.remove('hidden');
+    }
+
+    // Przejście do kolejnego pytania lub podsumowania
+    function goNext() {
+      if (currentIndex < questions.length - 1) {
+        currentIndex++;
+        renderQuestion();
+      } else {
+        showSummary();
+      }
+    }
+
+    // Ekran podsumowania
+    function showSummary() {
+      quizScreen.classList.add('hidden');
+      progressSection.classList.add('hidden');
+      summaryScreen.classList.remove('hidden');
+
+      const total = questions.length;
+      const percent = Math.round((score / total) * 100);
+
+      finalScore.textContent = `${score} / ${total}`;
+      finalPercent.textContent = `${percent}%`;
+
+      // Prosta skala ocen szkolnych i komentarz motywacyjny
+      if (percent === 100) {
+        summaryEmoji.textContent = '🏆';
+        finalGrade.textContent = '6';
+        finalGrade.className = 'text-2xl sm:text-3xl font-extrabold text-emerald-600';
+        summaryComment.textContent = 'Perfekcyjnie! Ułamki zwykłe masz w małym palcu – możesz śmiało iść na sprawdzian!';
+      } else if (percent >= 90) {
+        summaryEmoji.textContent = '🎉';
+        finalGrade.textContent = '5';
+        finalGrade.className = 'text-2xl sm:text-3xl font-extrabold text-emerald-600';
+        summaryComment.textContent = 'Znakomity wynik! Brakuje dosłownie drobiazgu do ideału.';
+      } else if (percent >= 75) {
+        summaryEmoji.textContent = '👏';
+        finalGrade.textContent = '4+';
+        finalGrade.className = 'text-2xl sm:text-3xl font-extrabold text-indigo-600';
+        summaryComment.textContent = 'Bardzo dobra robota! Jeszcze chwila powtórki i będzie piątka lub szóstka.';
+      } else if (percent >= 50) {
+        summaryEmoji.textContent = '💪';
+        finalGrade.textContent = '3+';
+        finalGrade.className = 'text-2xl sm:text-3xl font-extrabold text-amber-600';
+        summaryComment.textContent = 'Dobry początek! Zerknij na wyjaśnienia przy trudniejszych zadaniach i spróbuj jeszcze raz.';
+      } else {
+        summaryEmoji.textContent = '📘';
+        finalGrade.textContent = '2';
+        finalGrade.className = 'text-2xl sm:text-3xl font-extrabold text-rose-600';
+        summaryComment.textContent = 'Nie przejmuj się! Zrób krótką powtórkę z ułamków zwykłych i podejdź do quizu ponownie.';
+      }
+    }
+
+    // Restart quizu (z opcjonalnym tasowaniem)
+    function startQuiz(shouldShuffle = false) {
+      questions = shouldShuffle ? shuffleArray(baseQuestions) : [...baseQuestions];
+      currentIndex = 0;
+      score = 0;
+      summaryScreen.classList.add('hidden');
+      progressSection.classList.remove('hidden');
+      quizScreen.classList.remove('hidden');
+      renderQuestion();
+    }
+
+    // Zdarzenia
+    nextBtn.addEventListener('click', goNext);
+    shuffleBtn.addEventListener('click', () => startQuiz(true));
+    restartTopBtn.addEventListener('click', () => startQuiz(false));
+    retryBtn.addEventListener('click', () => startQuiz(false));
+    retryShuffleBtn.addEventListener('click', () => startQuiz(true));
+
+    // Obsługa klawisza Enter
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && answered && !summaryScreen.classList.contains('hidden') === false) {
+        goNext();
+      }
+    });
+
+    // Uruchomienie quizu
+    startQuiz(false);
+  </script>
+</body>
+</html>
